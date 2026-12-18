@@ -150,6 +150,7 @@ struct TerminalContainer: UIViewControllerRepresentable {
     let terminal: TerminalView
     private var keyboardFrame: CGRect?
     let compositionPreview = CompositionPreview()
+    let hideKeyboardButton = UIButton(configuration: .glass())
     private(set) var keyPalette: FloatingKeyPalette!
     init(session: TerminalSession) { self.session = session; self.terminal = session.terminal; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
@@ -171,14 +172,14 @@ struct TerminalContainer: UIViewControllerRepresentable {
             alert.addAction(UIAlertAction(title: "Paste", style: .default) { [weak session] _ in if session?.isLive == true { insert() } })
             self.present(alert, animated: true)
         }
-        let toolbar = UIToolbar()
-        toolbar.sizeToFit()
-        let hide = UIBarButtonItem(image: UIImage(systemName: "keyboard.chevron.compact.down"),
-                                   primaryAction: UIAction { [weak session] _ in session?.hideKeyboard() })
-        hide.accessibilityLabel = "Hide keyboard"
-        hide.accessibilityIdentifier = "terminal.keyboard.hide"
-        toolbar.items = [.flexibleSpace(), hide]
-        terminal.inputAccessoryView = toolbar
+        terminal.inputAccessoryView = nil
+        hideKeyboardButton.configuration?.image = UIImage(systemName: "keyboard.chevron.compact.down")
+        hideKeyboardButton.tintColor = .label
+        hideKeyboardButton.accessibilityLabel = "Hide keyboard"
+        hideKeyboardButton.accessibilityIdentifier = "terminal.keyboard.hide"
+        hideKeyboardButton.isHidden = true
+        hideKeyboardButton.addAction(UIAction { [weak session] _ in session?.hideKeyboard() }, for: .primaryActionTriggered)
+        view.addSubview(hideKeyboardButton)
         compositionPreview.isHidden = true
         compositionPreview.isUserInteractionEnabled = false
         compositionPreview.accessibilityIdentifier = "terminal.composition"
@@ -261,7 +262,27 @@ struct TerminalContainer: UIViewControllerRepresentable {
             let converted = view.convert(keyboardFrame, from: window.screen.coordinateSpace)
             if converted.intersects(view.bounds) { keyboard = converted }
         }
-        keyPalette.place(in: view.bounds.inset(by: view.safeAreaInsets), avoiding: keyboard)
+        let safe = view.bounds.inset(by: view.safeAreaInsets)
+        var paletteBounds = safe
+        var showButton = false
+        if let keyboard, terminal.isFirstResponder, session.isLive {
+            // Overlay just the button so UIKit reserves no extra keyboard row.
+            let x = max(safe.minX, min(keyboard.maxX, safe.maxX) - 52)
+            // An undocked iPad keyboard can sit against the top edge.
+            let y = keyboard.minY - 48 >= safe.minY ? keyboard.minY - 48 : keyboard.maxY + 4
+            if y + 44 <= safe.maxY {
+                hideKeyboardButton.frame = CGRect(x: x, y: y, width: 44, height: 44)
+                showButton = true
+                if x - safe.minX >= FloatingKeyPalette.paletteSize.width + 16 {
+                    paletteBounds.size.width = x - safe.minX
+                } else {
+                    paletteBounds.origin.x = hideKeyboardButton.frame.maxX
+                    paletteBounds.size.width = safe.maxX - paletteBounds.minX
+                }
+            }
+        }
+        hideKeyboardButton.isHidden = !showButton
+        keyPalette.place(in: paletteBounds, avoiding: keyboard)
     }
     @objc private func keyboardFrameChanged(_ notification: Notification) {
         keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect

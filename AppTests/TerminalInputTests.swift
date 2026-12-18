@@ -446,9 +446,8 @@ import TermCore
         try await Task.sleep(for: .milliseconds(600))
         session.hideKeyboard()
         session.terminal.feed(text: "tmux work: use the toolbar to zoom panes or change windows\r\n$ ")
-        let toolbar = try XCTUnwrap(session.terminal.inputAccessoryView as? UIToolbar)
-        XCTAssertEqual(toolbar.items?.count, 2)
-        XCTAssertEqual(toolbar.items?.last?.accessibilityLabel, "Hide keyboard")
+        XCTAssertNil(session.terminal.inputAccessoryView)
+        XCTAssertTrue(try XCTUnwrap(session.coordinator).hideKeyboardButton.isHidden)
         XCTAssertEqual(Array(session.bindings?.shortcuts.prefix(3).map(\.title) ?? []), ["Zoom pane", "Next window", "Previous window"])
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
         let attachment = XCTAttachment(image: image); attachment.name = "Dedicated tmux toolbar"; attachment.lifetime = .keepAlways; add(attachment)
@@ -491,12 +490,20 @@ import TermCore
                                  viewport.view.keyboardLayoutGuide.layoutFrame.minY + 1)
         let keyboardImage = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
         let keyboardAttachment = XCTAttachment(image: keyboardImage); keyboardAttachment.name = "Stable terminal above keyboard"; keyboardAttachment.lifetime = .keepAlways; add(keyboardAttachment)
-        let toolbar = try XCTUnwrap(session.terminal.inputAccessoryView as? UIToolbar)
-        XCTAssertNotNil(toolbar.window)
-        let item = try XCTUnwrap(toolbar.items?.last)
-        XCTAssertNotNil(item.image)
-        try XCTUnwrap(item.primaryAction).performWithSender(item, target: nil)
+        let hide = viewport.hideKeyboardButton
+        XCTAssertNil(session.terminal.inputAccessoryView)
+        XCTAssertFalse(hide.isHidden)
+        XCTAssertEqual(hide.accessibilityLabel, "Hide keyboard")
+        XCTAssertNotNil(hide.configuration?.image)
+        XCTAssertEqual(hide.bounds.size, CGSize(width: 44, height: 44))
+        XCTAssertEqual(hide.frame.maxY, viewport.view.keyboardLayoutGuide.layoutFrame.minY - 4, accuracy: 1)
+        XCTAssertTrue(viewport.view.hitTest(hide.center, with: nil) === hide)
+        if !viewport.keyPalette.isHidden {
+            XCTAssertFalse(viewport.keyPalette.frame.intersects(hide.frame))
+        }
+        hide.sendActions(for: .primaryActionTriggered)
         try await Task.sleep(for: .milliseconds(500))
+        XCTAssertTrue(hide.isHidden)
         XCTAssertFalse(session.terminal.isFirstResponder); XCTAssertFalse(session.keyboardVisible)
         XCTAssertEqual(session.terminal.bounds.size, stableSize)
         XCTAssertEqual(session.terminal.getTerminal().rows, stableRows)

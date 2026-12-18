@@ -152,7 +152,7 @@ Settings offers System, Light, and Dark. System is the default for new and older
 
 ## Keyboard dismissal
 
-Use a native input accessory toolbar with one Hide keyboard button at the trailing edge. Keep this action independent of the floating keys and the connection overlay. The floating keyboard control and sidebar can restore input. When the terminal loses its live connection, clear pending focus, resign first responder and reset modifiers and key repeat. Restore inherited keyboard focus only when the new tab is live and on screen. Keep the PTY grid size fixed.
+Place a 44-point glass button four points above the right edge of the system keyboard. Use the keyboard frame and safe area to position the button. Leave the rest of the row available to the terminal. Keep the floating keys clear of the button. If an undocked keyboard is too close to the top edge, put the button below it. Keep this action independent of the floating keys and the connection overlay. The floating keyboard control and sidebar can restore input. When the terminal loses its live connection, clear pending focus, resign first responder and reset modifiers and key repeat. Restore inherited keyboard focus only when the new tab is live and on screen. Keep the PTY grid size fixed.
 
 ## Multiple terminal tabs
 

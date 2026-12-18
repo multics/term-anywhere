@@ -322,3 +322,9 @@ The user authorized deletion and recreation after an old commit URL remained acc
 - The iPhone keyboard can remain open after the session ends. Add a native dismissal button and release focus on remote exit or connection loss. Preserve output and prevent inactive tabs from taking focus.
 - Installed and verified on iPhone 17 Pro Max and iPad mini. Five tests passed on each device. They cover the toolbar action, a simulated live-to-inactive transition with the keyboard open, stable output and grid, tab focus, composition and explicit disconnect. No live SSH session was terminated for this check.
 - Normal launch and process checks passed after testing (iPhone PID 2472, iPad PID 6798). See .build/kb-*.log. The signed builds include the existing Google Cloud work. Its pending checks remain separate.
+
+## Task 46 — Compact keyboard button
+
+- Replace the full-width dismissal toolbar with a single button next to the system keyboard. Keep Chinese input, automatic dismissal and the terminal grid. Check placement, touch handling and tab behavior on both devices.
+- Installed on iPhone 17 Pro Max. Six checks passed on the phone and in iPad mini Simulator. The checks cover the 44-point button, hit testing, placement, keyboard dismissal, floating keys, composition, tab switching and disconnect. Inspected the iPhone render. Normal launch verified on iPhone (PID 2673). See .build/compact-kb-*.log.
+- Physical iPad mini installation failed with CoreDevice error 1011. The device is unavailable. Install, test and relaunch when it reconnects. The iPhone build retains the existing Google work. Its checks remain separate.
