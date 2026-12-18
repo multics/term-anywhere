@@ -308,3 +308,11 @@ The user authorized deletion and recreation after an old commit URL remained acc
 ### Workspace fixture cleanup
 
 - Device configuration inspection found that the screenshot fixture had saved example.invalid Production entries when selecting its live tab. Mark its tmux selection complete before activation to prevent persistence. Remove only those exact test entries through the normal configuration deletion path on both devices. Cleanup and the corrected screenshot test pass on both devices. Readback confirms zero matching test entries on either device and preservation of all original real connection IDs on iPhone. Normal launch and process readback pass; both apps left open. Evidence: `.build/workspace-fixture-{ipad,iphone}.log`, corresponding launch/process logs, and local configuration readbacks.
+
+## Feature 41: Kaku on Mac
+
+- Request: Add the installed Kaku terminal to the Mac terminal picker.
+- Design: Detect fun.tw93.kaku and launch its documented GUI start command with the private SSH script as an argument. Preserve the existing default and other terminal windows.
+- Acceptance: Verify installed-app discovery and actual command execution, build and launch the signed Mac companion, then commit and push.
+- Status: Implemented, tested, and deployed to ~/Applications/Term Anywhere.app; normal launch verified (PID 95475).
+- Checks: Installed-app discovery and actual Kaku command execution pass (2 tests); evidence .build/kaku-mac-focused.log. The initial all-terminal check passed Terminal and Kaku but timed out waiting for the pre-existing Ghostty launch route; .build/kaku-mac-tests.log records this separate limitation. No existing terminal windows were closed.

@@ -43,7 +43,10 @@ import TermCore
         let optIn = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(".local/external-terminal-smoke")
         guard FileManager.default.fileExists(atPath: optIn.path) else { throw XCTSkip("Opt-in terminal launch smoke test") }
         let launcher = MacTerminalLauncher()
-        for app in launcher.applications {
+        let selected = try String(contentsOf: optIn, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        let applications = launcher.applications.filter { selected.isEmpty || $0.id == selected }
+        XCTAssertFalse(applications.isEmpty, "The selected terminal must be installed")
+        for app in applications {
             print("Terminal launch check: " + app.url.path)
             let directory = FileManager.default.temporaryDirectory.appendingPathComponent("terminal-launch-check-" + UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])

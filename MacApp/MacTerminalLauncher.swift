@@ -17,7 +17,7 @@ import TermCore
         refresh()
     }
     func refresh() {
-        applications = [("com.apple.Terminal", "Terminal"), ("com.mitchellh.ghostty", "Ghostty")].compactMap { id, name in
+        applications = [("com.apple.Terminal", "Terminal"), ("com.mitchellh.ghostty", "Ghostty"), ("fun.tw93.kaku", "Kaku")].compactMap { id, name in
             NSWorkspace.shared.urlForApplication(withBundleIdentifier: id).map { Application(id: id, name: name, url: $0) }
         }
         if !applications.contains(where: { $0.id == defaultID }), let first = applications.first { defaultID = first.id }
@@ -25,7 +25,7 @@ import TermCore
     func connect(_ host: TermCore.Host, vault: KeychainStore) async throws {
         refresh()
         guard let app = applications.first(where: { $0.id == defaultID }) else {
-            throw ConnectionError.message("No supported terminal app was found. Install Terminal or Ghostty, then refresh Settings.")
+            throw ConnectionError.message("No supported terminal app was found. Install Terminal, Ghostty, or Kaku, then refresh Settings.")
         }
         guard let key = try vault.read(account: "key:" + host.keyID) else {
             throw ConnectionError.message("Import the SSH key named \(host.keyID).")
@@ -40,16 +40,19 @@ import TermCore
         catch { session.remove(); throw error }
     }
     func open(script: URL, in app: Application) async throws {
-        if app.id == "com.mitchellh.ghostty" {
-            // Ghostty documents macOS command launch through open -na --args.
+        if app.id == "com.mitchellh.ghostty" || app.id == "fun.tw93.kaku" {
+            // A new launch delivers command arguments even when the terminal is already open.
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
             process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
-            process.arguments = ["-n", "-a", app.url.path, "--args", "-e", "/bin/zsh", script.path]
+            let command = app.id == "fun.tw93.kaku"
+                ? ["start", "--", "/bin/zsh", script.path]
+                : ["-e", "/bin/zsh", script.path]
+            process.arguments = ["-n", "-a", app.url.path, "--args"] + command
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 process.terminationHandler = { result in
                     if result.terminationStatus == 0 { continuation.resume() }
-                    else { continuation.resume(throwing: ConnectionError.message("Ghostty could not open the connection window.")) }
+                    else { continuation.resume(throwing: ConnectionError.message("\(app.name) could not open the connection window.")) }
                 }
                 do { try process.run() } catch { continuation.resume(throwing: error) }
             }
