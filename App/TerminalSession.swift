@@ -27,6 +27,12 @@ import TermCore
         didSet {
             (terminal as? SafeTerminalView)?.paneResizeAvailable = isLive && !host.tmuxSession.isEmpty
             floatingKeyInput.enabled = isLive && floatingKeysVisible
+            if isLive {
+                restoreKeyboardIfNeeded()
+            } else {
+                restoreKeyboardOnAppear = nil
+                hideKeyboard()
+            }
         }
     }
     @Published var isConnecting = false
@@ -141,6 +147,7 @@ import TermCore
         restoreKeyboardOnAppear = previous.keyboardVisible || previous.restoreKeyboardOnAppear == true
     }
     func showKeyboard() {
+        guard isLive else { return }
         // iPad can hide its floating keyboard while keeping input focus.
         if terminal.isFirstResponder { terminal.resignFirstResponder() }
         terminal.becomeFirstResponder()
@@ -152,7 +159,7 @@ import TermCore
         resetModifiers()
     }
     func restoreKeyboardIfNeeded() {
-        guard terminal.window != nil, let restore = restoreKeyboardOnAppear else { return }
+        guard isLive, terminal.window != nil, let restore = restoreKeyboardOnAppear else { return }
         restoreKeyboardOnAppear = nil
         if restore { showKeyboard() } else { hideKeyboard() }
     }
@@ -369,12 +376,10 @@ import TermCore
         pending?.resume(throwing: CancellationError())
         connection?.close(); connection = nil
         isLive = false; isConnecting = false; status = "Disconnected"; passphrase = ""
-        resetModifiers(); bindings = nil
+        bindings = nil
         error = nil; pendingFingerprint = nil; changedFingerprint = false; showingPassphrase = false
         bindingsStatus = "Connect to read this server’s shortcuts."
         if closeUI {
-            keyboardVisible = false
-            terminal.resignFirstResponder()
             coordinator?.closeUI(); coordinator = nil
         }
     }
@@ -387,7 +392,6 @@ import TermCore
         let pending = tmuxSelectionContinuation; tmuxSelectionContinuation = nil; selectingTmux = false
         pending?.resume(throwing: ConnectionError.message(reason ?? "The connection ended while choosing a session."))
         if pending != nil { wantsConnection = false }
-        resetModifiers()
         status = reason == nil ? "Session ended" : "Connection lost"; error = reason
         guard wantsConnection, reason != nil, retryCount < 3, !host.tmuxSession.isEmpty else { return }
         retryCount += 1; let attempt = generation, delay = UInt64(1 << retryCount)

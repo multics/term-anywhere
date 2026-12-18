@@ -152,7 +152,7 @@ Settings offers System, Light, and Dark. System is the default for new and older
 
 ## Keyboard dismissal
 
-Keep a visible keyboard button beside the terminal tools menu. It hides the software keyboard while keeping the terminal and connection. When hidden, the button restores keyboard input. Follow UIKit keyboard visibility notifications so the label also updates after system dismissal. Keep Hide keyboard in More as a second route. Clear one-shot modifiers and stop arrow repeat when hiding the keyboard. The keyboard layout guide returns the freed space to terminal output.
+Use a native input accessory toolbar with one Hide keyboard button at the trailing edge. Keep this action independent of the floating keys and the connection overlay. The floating keyboard control and sidebar can restore input. When the terminal loses its live connection, clear pending focus, resign first responder and reset modifiers and key repeat. Restore inherited keyboard focus only when the new tab is live and on screen. Keep the PTY grid size fixed.
 
 ## Multiple terminal tabs
 

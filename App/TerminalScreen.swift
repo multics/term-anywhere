@@ -171,7 +171,14 @@ struct TerminalContainer: UIViewControllerRepresentable {
             alert.addAction(UIAlertAction(title: "Paste", style: .default) { [weak session] _ in if session?.isLive == true { insert() } })
             self.present(alert, animated: true)
         }
-        terminal.inputAccessoryView = nil
+        let toolbar = UIToolbar()
+        toolbar.sizeToFit()
+        let hide = UIBarButtonItem(image: UIImage(systemName: "keyboard.chevron.compact.down"),
+                                   primaryAction: UIAction { [weak session] _ in session?.hideKeyboard() })
+        hide.accessibilityLabel = "Hide keyboard"
+        hide.accessibilityIdentifier = "terminal.keyboard.hide"
+        toolbar.items = [.flexibleSpace(), hide]
+        terminal.inputAccessoryView = toolbar
         compositionPreview.isHidden = true
         compositionPreview.isUserInteractionEnabled = false
         compositionPreview.accessibilityIdentifier = "terminal.composition"

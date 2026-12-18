@@ -99,12 +99,16 @@ import TermCore
         window.makeKeyAndVisible()
         defer { store.closeSession(dev.host.id); window.isHidden = true; window.rootViewController = nil }
         try await Task.sleep(for: .milliseconds(400))
+        dev.isLive = true
         dev.terminal.feed(text: "PRESERVED TAB OUTPUT\r\n")
         dev.showKeyboard()
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertTrue(dev.terminal.isFirstResponder)
         store.selectTab(logs)
         try await Task.sleep(for: .milliseconds(500))
+        XCTAssertFalse(logs.terminal.isFirstResponder)
+        logs.isLive = true
+        try await Task.sleep(for: .milliseconds(400))
         XCTAssertTrue(logs.terminal.isFirstResponder)
         XCTAssertFalse(dev.terminal.isFirstResponder)
         logs.hideKeyboard()

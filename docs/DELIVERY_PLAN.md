@@ -316,3 +316,9 @@ The user authorized deletion and recreation after an old commit URL remained acc
 - Acceptance: Verify installed-app discovery and actual command execution, build and launch the signed Mac companion, then commit and push.
 - Status: Implemented, tested, and deployed to ~/Applications/Term Anywhere.app; normal launch verified (PID 95475).
 - Checks: Installed-app discovery and actual Kaku command execution pass (2 tests); evidence .build/kaku-mac-focused.log. The initial all-terminal check passed Terminal and Kaku but timed out waiting for the pre-existing Ghostty launch route; .build/kaku-mac-tests.log records this separate limitation. No existing terminal windows were closed.
+
+## Task 44 — Terminal keyboard dismissal
+
+- The iPhone keyboard can remain open after the session ends. Add a native dismissal button and release focus on remote exit or connection loss. Preserve output and prevent inactive tabs from taking focus.
+- Installed and verified on iPhone 17 Pro Max and iPad mini. Five tests passed on each device. They cover the toolbar action, a simulated live-to-inactive transition with the keyboard open, stable output and grid, tab focus, composition and explicit disconnect. No live SSH session was terminated for this check.
+- Normal launch and process checks passed after testing (iPhone PID 2472, iPad PID 6798). See .build/kb-*.log. The signed builds include the existing Google Cloud work. Its pending checks remain separate.

@@ -446,7 +446,9 @@ import TermCore
         try await Task.sleep(for: .milliseconds(600))
         session.hideKeyboard()
         session.terminal.feed(text: "tmux work: use the toolbar to zoom panes or change windows\r\n$ ")
-        XCTAssertNil(session.terminal.inputAccessoryView)
+        let toolbar = try XCTUnwrap(session.terminal.inputAccessoryView as? UIToolbar)
+        XCTAssertEqual(toolbar.items?.count, 2)
+        XCTAssertEqual(toolbar.items?.last?.accessibilityLabel, "Hide keyboard")
         XCTAssertEqual(Array(session.bindings?.shortcuts.prefix(3).map(\.title) ?? []), ["Zoom pane", "Next window", "Previous window"])
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
         let attachment = XCTAttachment(image: image); attachment.name = "Dedicated tmux toolbar"; attachment.lifetime = .keepAlways; add(attachment)
@@ -489,7 +491,11 @@ import TermCore
                                  viewport.view.keyboardLayoutGuide.layoutFrame.minY + 1)
         let keyboardImage = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
         let keyboardAttachment = XCTAttachment(image: keyboardImage); keyboardAttachment.name = "Stable terminal above keyboard"; keyboardAttachment.lifetime = .keepAlways; add(keyboardAttachment)
-        session.hideKeyboard()
+        let toolbar = try XCTUnwrap(session.terminal.inputAccessoryView as? UIToolbar)
+        XCTAssertNotNil(toolbar.window)
+        let item = try XCTUnwrap(toolbar.items?.last)
+        XCTAssertNotNil(item.image)
+        try XCTUnwrap(item.primaryAction).performWithSender(item, target: nil)
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertFalse(session.terminal.isFirstResponder); XCTAssertFalse(session.keyboardVisible)
         XCTAssertEqual(session.terminal.bounds.size, stableSize)
@@ -507,6 +513,14 @@ import TermCore
         XCTAssertEqual(session.terminal.getTerminal().cols, stableCols)
         XCTAssertEqual(session.terminal.getTerminal().getBufferAsData(), stableOutput)
         XCTAssertTrue(session.terminal.isFirstResponder)
+        session.isLive = false
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertFalse(session.terminal.isFirstResponder)
+        XCTAssertFalse(session.keyboardVisible)
+        XCTAssertEqual(session.terminal.transform, .identity)
+        XCTAssertEqual(session.terminal.getTerminal().getBufferAsData(), stableOutput)
+        session.showKeyboard()
+        XCTAssertFalse(session.terminal.isFirstResponder)
     }
     func testHostsSidebarDoesNotResizeTerminal() async throws {
         let store = AppStore(); store.configuration.onChange = nil
